@@ -60,7 +60,7 @@ def iou_many(gt, boxes):
     return inter / (area_gt + area_b - inter)
 
 if __name__ == "__main__":
-    full_run = False
+    full_run = True
     if full_run == True:
         tr, va, te = get_splits()
         print("train/val/test:", len(tr), len(va), len(te))
