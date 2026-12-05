@@ -1,7 +1,10 @@
-.venv/
 __pycache__/
-*.pyc
-.pytest_cache/
+*.py[cod]
+.venv/
+venv/
 logs/
-results/
+data/
+results/**/cache/
+*.pt
+*.npz
 .DS_Store

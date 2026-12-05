@@ -1,0 +1,182 @@
+{
+  "config": {
+    "data_dir": "data/potholes",
+    "val_ratio": 0.2,
+    "seed": 42,
+    "ss_mode": "fast",
+    "ss_max_dim": 500,
+    "min_box_size": 10,
+    "max_proposals": 2000,
+    "num_proposals": 1000,
+    "pos_iou_thresh": 0.5,
+    "neg_iou_low": 0.0,
+    "neg_iou_high": 0.3,
+    "include_gt_train": true
+  },
+  "dataset_summary": {
+    "train": {
+      "num_images": 478,
+      "num_gt_boxes": 1233,
+      "boxes_per_image": {
+        "min": 1,
+        "median": 2.0,
+        "mean": 2.579497907949791,
+        "max": 18
+      },
+      "image_width_range": [
+        300,
+        600
+      ],
+      "image_height_range": [
+        140,
+        451
+      ],
+      "mean_box_width_px": 109.7639902676399,
+      "mean_box_height_px": 56.01622060016221,
+      "median_relative_box_area": 0.023064676616915424
+    },
+    "val": {
+      "num_images": 120,
+      "num_gt_boxes": 327,
+      "boxes_per_image": {
+        "min": 1,
+        "median": 2.0,
+        "mean": 2.725,
+        "max": 19
+      },
+      "image_width_range": [
+        300,
+        600
+      ],
+      "image_height_range": [
+        148,
+        440
+      ],
+      "mean_box_width_px": 106.17125382262996,
+      "mean_box_height_px": 53.2262996941896,
+      "median_relative_box_area": 0.018666666666666668
+    },
+    "test": {
+      "num_images": 67,
+      "num_gt_boxes": 179,
+      "boxes_per_image": {
+        "min": 1,
+        "median": 2.0,
+        "mean": 2.671641791044776,
+        "max": 16
+      },
+      "image_width_range": [
+        300,
+        600
+      ],
+      "image_height_range": [
+        173,
+        533
+      ],
+      "mean_box_width_px": 100.16201117318435,
+      "mean_box_height_px": 52.452513966480446,
+      "median_relative_box_area": 0.01825
+    }
+  },
+  "train_proposal_eval": {
+    "num_images": 478,
+    "total_gt_boxes": 1233,
+    "proposals_per_image": {
+      "min": 142,
+      "median": 617.5,
+      "mean": 726.4225941422594,
+      "max": 2000
+    },
+    "by_k": {
+      "50": {
+        "k": 50,
+        "mabo": 0.37037668442411187,
+        "recall@0.50": 0.32765612327656124,
+        "recall@0.70": 0.1362530413625304
+      },
+      "100": {
+        "k": 100,
+        "mabo": 0.4811105560787646,
+        "recall@0.50": 0.5101378751013788,
+        "recall@0.70": 0.23763179237631793
+      },
+      "200": {
+        "k": 200,
+        "mabo": 0.5704664808136445,
+        "recall@0.50": 0.6626115166261152,
+        "recall@0.70": 0.33738848337388483
+      },
+      "300": {
+        "k": 300,
+        "mabo": 0.6122356733190142,
+        "recall@0.50": 0.7388483373884833,
+        "recall@0.70": 0.39902676399026765
+      },
+      "500": {
+        "k": 500,
+        "mabo": 0.6525474386052335,
+        "recall@0.50": 0.8021086780210868,
+        "recall@0.70": 0.48580697485806973
+      },
+      "750": {
+        "k": 750,
+        "mabo": 0.6727325520932291,
+        "recall@0.50": 0.829683698296837,
+        "recall@0.70": 0.527169505271695
+      },
+      "1000": {
+        "k": 1000,
+        "mabo": 0.6821222268894712,
+        "recall@0.50": 0.8353609083536091,
+        "recall@0.70": 0.5547445255474452
+      },
+      "1500": {
+        "k": 1500,
+        "mabo": 0.6876860468470386,
+        "recall@0.50": 0.8394160583941606,
+        "recall@0.70": 0.5725871857258719
+      },
+      "2000": {
+        "k": 2000,
+        "mabo": 0.6882674870988436,
+        "recall@0.50": 0.8394160583941606,
+        "recall@0.70": 0.5742092457420924
+      }
+    }
+  },
+  "labeling_stats": {
+    "train": {
+      "num_images": 478,
+      "num_proposals_cap": 1000,
+      "include_gt": true,
+      "gt_boxes_added": 1233,
+      "positive_proposals": 10700,
+      "negative_proposals": 285452,
+      "ignored_proposals": 11578,
+      "positive_fraction_of_labeled": 0.03613009535643859,
+      "neg_to_pos_ratio": 26.677757009345793
+    },
+    "val": {
+      "num_images": 120,
+      "num_proposals_cap": 1000,
+      "include_gt": false,
+      "gt_boxes_added": 0,
+      "positive_proposals": 2475,
+      "negative_proposals": 68617,
+      "ignored_proposals": 3165,
+      "positive_fraction_of_labeled": 0.034814043774264336,
+      "neg_to_pos_ratio": 27.724040404040405
+    },
+    "test": {
+      "num_images": 67,
+      "num_proposals_cap": 1000,
+      "include_gt": false,
+      "gt_boxes_added": 0,
+      "positive_proposals": 1295,
+      "negative_proposals": 40694,
+      "ignored_proposals": 1626,
+      "positive_fraction_of_labeled": 0.03084141084569768,
+      "neg_to_pos_ratio": 31.423938223938222
+    }
+  }
+}
