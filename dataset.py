@@ -49,32 +49,47 @@ eval_transform = transforms.Compose([
 ])
 
 
-def load_image(fn):
+def load_image(fn, img_dir=None):
     """Image as (H, W, 3) uint8 RGB. PIL, not cv2, so channels are RGB like ImageNet."""
-    return np.asarray(Image.open(os.path.join(IMG_DIR, fn)).convert("RGB"))
+    return np.asarray(Image.open(os.path.join(img_dir or IMG_DIR, fn)).convert("RGB"))
 
 
-def crop(img, box):
-    """img: (H, W, 3) uint8, box: [x1, y1, x2, y2] in pixels -> PIL image of the box."""
+def crop(img, box, context_pad=0, crop_size=CROP_SIZE):
+    """img: (H, W, 3) uint8, box: [x1, y1, x2, y2] in pixels -> PIL image of the box.
+
+    When context_pad > 0, adds R-CNN-style context padding (e.g. 16 px in the warped
+    224x224 frame, following Girshick et al., 2014) projected back to original pixel space.
+    """
     h, w = img.shape[:2]
-    x1 = min(max(int(math.floor(box[0])), 0), w - 1)
-    y1 = min(max(int(math.floor(box[1])), 0), h - 1)
-    x2 = max(min(int(math.ceil(box[2])), w), x1 + 1)       # at least 1 px wide/high
-    y2 = max(min(int(math.ceil(box[3])), h), y1 + 1)
+    bx1, by1, bx2, by2 = float(box[0]), float(box[1]), float(box[2]), float(box[3])
+    if context_pad > 0 and (crop_size - 2 * context_pad) > 0:
+        pad_ratio = float(context_pad) / float(crop_size - 2 * context_pad)
+        bw = max(1.0, bx2 - bx1)
+        bh = max(1.0, by2 - by1)
+        bx1 -= bw * pad_ratio
+        by1 -= bh * pad_ratio
+        bx2 += bw * pad_ratio
+        by2 += bh * pad_ratio
+
+    x1 = min(max(int(math.floor(bx1)), 0), w - 1)
+    y1 = min(max(int(math.floor(by1)), 0), h - 1)
+    x2 = max(min(int(math.ceil(bx2)), w), x1 + 1)       # at least 1 px wide/high
+    y2 = max(min(int(math.ceil(by2)), h), y1 + 1)
     return Image.fromarray(np.ascontiguousarray(img[y1:y2, x1:x2]))
 
 
 class ProposalDataset(Dataset):
     """All labelled proposals of one split. Images are decoded once and kept in memory."""
 
-    def __init__(self, labels, split, transform, add_gt=False):
+    def __init__(self, labels, split, transform, add_gt=False, context_pad=0, img_dir=None):
         self.transform = transform
+        self.context_pad = context_pad
         self.images = {}
         self.samples = []                                  # (filename, box, label)
         for fn, d in labels.items():
             if d["split"] != split:
                 continue
-            self.images[fn] = load_image(fn)
+            self.images[fn] = load_image(fn, img_dir=img_dir)
             keep = d["labels"] >= 0
             for box, lab in zip(d["boxes"][keep], d["labels"][keep]):
                 self.samples.append((fn, box, int(lab)))
@@ -88,7 +103,23 @@ class ProposalDataset(Dataset):
 
     def __getitem__(self, i):
         fn, box, lab = self.samples[i]
-        return self.transform(crop(self.images[fn], box)), lab
+        return self.transform(crop(self.images[fn], box, context_pad=self.context_pad)), lab
+
+
+class SingleImageProposalDataset(Dataset):
+    """Dataset of all proposals for one image, used for batched inference in Part 4.3."""
+
+    def __init__(self, img, boxes, transform=None, context_pad=0):
+        self.img = img
+        self.boxes = np.asarray(boxes, dtype=np.float32).reshape(-1, 4)
+        self.transform = transform or eval_transform
+        self.context_pad = context_pad
+
+    def __len__(self):
+        return len(self.boxes)
+
+    def __getitem__(self, i):
+        return self.transform(crop(self.img, self.boxes[i], context_pad=self.context_pad))
 
 
 class BalancedBatchSampler(Sampler):
@@ -120,17 +151,32 @@ class BalancedBatchSampler(Sampler):
 
 
 def make_loaders(labels_path="labels.pkl", batch_size=64, pos_fraction=0.25,
-                 num_workers=4, add_gt=True, seed=0):
+                 num_workers=4, add_gt=True, seed=0, context_pad=0,
+                 sampling="balanced", img_dir=None):
     """Returns (train_loader, val_loader)."""
     with open(labels_path, "rb") as f:
         labels = pickle.load(f)
-    train_ds = ProposalDataset(labels, "train", train_transform, add_gt=add_gt)
-    val_ds = ProposalDataset(labels, "val", eval_transform)
+    train_ds = ProposalDataset(
+        labels, "train", train_transform, add_gt=add_gt,
+        context_pad=context_pad, img_dir=img_dir,
+    )
+    val_ds = ProposalDataset(
+        labels, "val", eval_transform,
+        context_pad=context_pad, img_dir=img_dir,
+    )
     pin = torch.cuda.is_available()
-    train_loader = DataLoader(
-        train_ds, num_workers=num_workers, pin_memory=pin,
-        batch_sampler=BalancedBatchSampler(train_ds.targets, batch_size, pos_fraction, seed),
-        persistent_workers=num_workers > 0)
+    if sampling == "balanced":
+        train_loader = DataLoader(
+            train_ds, num_workers=num_workers, pin_memory=pin,
+            batch_sampler=BalancedBatchSampler(train_ds.targets, batch_size, pos_fraction, seed),
+            persistent_workers=num_workers > 0)
+    elif sampling in ("weighted_loss", "uniform"):
+        train_loader = DataLoader(
+            train_ds, batch_size=batch_size, shuffle=True,
+            num_workers=num_workers, pin_memory=pin,
+            persistent_workers=num_workers > 0)
+    else:
+        raise ValueError(f"Unsupported sampling mode '{sampling}'. Use 'balanced', 'weighted_loss', or 'uniform'.")
     val_loader = DataLoader(val_ds, batch_size=2 * batch_size, shuffle=False,
                             num_workers=num_workers, pin_memory=pin)
     return train_loader, val_loader
