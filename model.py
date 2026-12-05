@@ -1,4 +1,4 @@
-"""Part 4.2: Convolutional neural network classifier for object proposals (N+1 classes)."""
+"""Part 4.2 task 1: Convolutional neural network classifier for object proposals (N+1 classes)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,6 @@ from typing import List
 import torch
 import torch.nn as nn
 from torchvision import models
-
-from . import config
 
 
 SUPPORTED_BACKBONES = ("resnet18", "resnet50", "mobilenet_v3_small", "vgg16")
@@ -19,8 +17,8 @@ class ProposalClassifier(nn.Module):
 
     def __init__(
         self,
-        backbone_name: str = config.DEFAULT_BACKBONE,
-        num_classes: int = config.NUM_CLASSES,
+        backbone_name: str = "resnet18",
+        num_classes: int = 2,
         pretrained: bool = True,
         dropout: float = 0.2,
     ) -> None:

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# One-time environment setup on DTU HPC (run on a login node from project root).
+# One-time virtual environment setup on DTU HPC (run on login node from repo root).
 set -euo pipefail
 
 mkdir -p logs results
 
-# Load a recent Python 3 module available on DTU HPC
 module purge || true
 module load python3/3.11.9 2>/dev/null || module load python3/3.11.7 2>/dev/null || module load python3
 unset PYTHONPATH
@@ -14,7 +13,6 @@ source .venv/bin/activate
 
 python -m pip install -r requirements.txt
 
-# Verify OpenCV Selective Search and PyTorch installation
-python -c "import cv2, torch, torchvision; assert hasattr(cv2, 'ximgproc'), 'Missing opencv-contrib-python'; print('OK:', cv2.__version__, 'torch:', torch.__version__, 'cuda_built:', torch.version.cuda)"
+python -c "import cv2, pandas, sklearn, torch, torchvision; assert hasattr(cv2, 'ximgproc'), 'Missing opencv-contrib-python'; print('OK:', cv2.__version__, 'torch:', torch.__version__, 'cuda:', torch.version.cuda)"
 
-echo "Environment ready. Submit jobs with: bsub < hpc/job_all.sh"
+echo "Environment ready. Submit Part 4.2 + 4.3 job with: bsub < hpc/job_train_eval.sh"

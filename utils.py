@@ -9,9 +9,9 @@ ANN_DIR = os.path.join(DATA_ROOT, "annotations")   # or "annotations" for your 1
 IMG_DIR = os.path.join(DATA_ROOT, "images")
 
 
-def load_annotation(xml_name):
+def load_annotation(xml_name, ann_dir=None):
     """xml_name like 'potholes261.xml'. Returns (image filename, (K,4) boxes [x1,y1,x2,y2])."""
-    root = ET.parse(os.path.join(ANN_DIR, xml_name)).getroot()
+    root = ET.parse(os.path.join(ann_dir or ANN_DIR, xml_name)).getroot()
     filename = root.find("filename").text
     boxes = []
     for obj in root.iter("object"):
@@ -20,9 +20,9 @@ def load_annotation(xml_name):
     return filename, np.array(boxes, dtype=np.float32).reshape(-1, 4)
 
 
-def get_splits(val_size=0.2, seed=42):
+def get_splits(val_size=0.2, seed=42, ann_dir=None):
     """Returns train, val, test lists of xml names. Test split follows the professor (0.1, seed 42)."""
-    names = sorted(n for n in os.listdir(ANN_DIR) if n.endswith(".xml"))
+    names = sorted(n for n in os.listdir(ann_dir or ANN_DIR) if n.endswith(".xml"))
     df = pd.DataFrame({"xml": names})
     trainval, test = train_test_split(df, test_size=0.1, random_state=42)
     train, val = train_test_split(trainval, test_size=val_size, random_state=seed)

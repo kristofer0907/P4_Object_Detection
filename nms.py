@@ -1,4 +1,4 @@
-"""Part 4.3: From-scratch Non-Maximum Suppression (NMS) implementation."""
+"""Part 4.3 task 2: From-scratch Non-Maximum Suppression (NMS) implementation."""
 
 from __future__ import annotations
 
