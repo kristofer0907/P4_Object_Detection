@@ -16,6 +16,7 @@ mkdir -p logs
 
 module load python3/3.11.9 2>/dev/null || module load python3/3.11.7 2>/dev/null || module load python3
 module load cuda/12.1 2>/dev/null || module load cuda/11.8 2>/dev/null || true
+unset PYTHONPATH
 source .venv/bin/activate
 
 nvidia-smi

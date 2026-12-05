@@ -13,6 +13,7 @@ set -euo pipefail
 mkdir -p logs
 
 module load python3/3.11.9 2>/dev/null || module load python3/3.11.7 2>/dev/null || module load python3
+unset PYTHONPATH
 source .venv/bin/activate
 
 python -m src.run_part41 \

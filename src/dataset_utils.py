@@ -208,28 +208,18 @@ def load_potholes_splits(
     data_dir: Path | str,
     val_ratio: float = 0.2,
     seed: int = 42,
+    test_ratio: float = 0.1,
 ) -> Dict[str, List[ImageRecord]]:
     """Load train, val, and test ImageRecords from the Potholes dataset.
 
-    Reads `<data_dir>/splits.json`. If a `val` split is not present in
-    `splits.json`, deterministically splits the `train` entries into
-    `train` and `val` using `val_ratio` and `seed`.
+    If `<data_dir>/splits.json` exists, reads `train`, `test` (and optional `val`)
+    entries from it. Otherwise, discovers all `.xml` annotations under
+    `<data_dir>/annotations/` and creates a deterministic split matching the
+    course convention: 10% test (`random_state=42`), then `val_ratio` of the
+    remaining trainval set (`random_state=seed`).
     """
     data_dir = Path(data_dir)
     splits_file = data_dir / "splits.json"
-    if not splits_file.is_file():
-        raise FileNotFoundError(
-            f"Expected splits.json at {splits_file}. "
-            f"Pass --data-dir pointing to the Potholes dataset directory."
-        )
-
-    with open(splits_file, "r", encoding="utf-8") as f:
-        raw_splits = json.load(f)
-
-    if "train" not in raw_splits or "test" not in raw_splits:
-        raise ValueError(
-            f"splits.json must contain 'train' and 'test' keys; got {list(raw_splits.keys())}"
-        )
 
     def _parse_entries(entries: Sequence[str]) -> List[ImageRecord]:
         records: List[ImageRecord] = []
@@ -242,6 +232,45 @@ def load_potholes_splits(
             xml_path = _resolve_annotation_path(data_dir, stem)
             records.append(parse_voc_xml(xml_path, data_dir))
         return records
+
+    if not splits_file.is_file():
+        ann_dir = None
+        for cand in (data_dir / "annotations", data_dir / "Annotations", data_dir):
+            if cand.is_dir() and any(cand.glob("*.xml")):
+                ann_dir = cand
+                break
+        if ann_dir is None:
+            raise FileNotFoundError(
+                f"Neither splits.json nor XML annotations were found under {data_dir}. "
+                f"Pass --data-dir pointing to the Potholes dataset directory."
+            )
+        xml_names = sorted(p.name for p in ann_dir.glob("*.xml"))
+        from sklearn.model_selection import train_test_split
+
+        trainval_names, test_names = train_test_split(
+            xml_names, test_size=test_ratio, random_state=42
+        )
+        train_names, val_names = train_test_split(
+            trainval_names, test_size=val_ratio, random_state=seed
+        )
+        print(
+            f"[dataset] splits.json not found in {data_dir}; "
+            f"generated deterministic split from {len(xml_names)} XML files "
+            f"(train={len(train_names)}, val={len(val_names)}, test={len(test_names)})."
+        )
+        return {
+            "train": _parse_entries(train_names),
+            "val": _parse_entries(val_names),
+            "test": _parse_entries(test_names),
+        }
+
+    with open(splits_file, "r", encoding="utf-8") as f:
+        raw_splits = json.load(f)
+
+    if "train" not in raw_splits or "test" not in raw_splits:
+        raise ValueError(
+            f"splits.json must contain 'train' and 'test' keys; got {list(raw_splits.keys())}"
+        )
 
     test_records = _parse_entries(raw_splits["test"])
 
